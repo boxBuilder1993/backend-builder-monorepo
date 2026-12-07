@@ -19,6 +19,8 @@ dependencies = [
     "scikit-learn>=1.5",
     "numpy>=2",
     "pyarrow>=18",
+    "marimo>=0.14",  # the notebooks under notebooks/, served by bin/bb-notebooks
+    "altair>=5.4",
 ]
 
 [build-system]

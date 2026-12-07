@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Serve one app's marimo notebooks on this host: bb-notebooks <app>. Reads the app's env file like
+# bb-run, so the notebooks see the app's database, and listens on BB_PORT_BASE+10, loopback only,
+# behind the admin token. systemd's bb-notebooks@.service calls this with the instance name.
+set -euo pipefail
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+app="${1:?usage: bb-notebooks <app>}"
+envfile="$HOME/.config/backend-builder/$app.env"
+[ -f "$envfile" ] || { echo "missing $envfile (run: make env APP=$app)" >&2; exit 2; }
+set -a; . "$envfile"; set +a
+: "${BB_PORT_BASE:?BB_PORT_BASE unset in $envfile}"
+: "${BACKEND_BUILDER_ADMIN_TOKEN:?BACKEND_BUILDER_ADMIN_TOKEN unset in $envfile}"
+
+cd "$(dirname "$0")/.."
+[ -d "apps/$app/notebooks" ] || { echo "apps/$app/notebooks: no notebooks" >&2; exit 2; }
+mkdir -p "apps/$app/notebooks/scratch"
+exec uv run --frozen marimo edit "apps/$app/notebooks" --headless --host 127.0.0.1 \
+  --port $((BB_PORT_BASE + 10)) --token-password "$BACKEND_BUILDER_ADMIN_TOKEN"

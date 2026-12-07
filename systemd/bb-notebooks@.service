@@ -1,0 +1,19 @@
+# The marimo notebooks of one app: instance name is <app>, e.g. bb-notebooks@finance.
+# Installed by `make notebooks APP=<app>` into ~/.config/systemd/user/ with @REPO@ replaced by the checkout path.
+[Unit]
+Description=backend-builder notebooks %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/bin/bb-notebooks %i
+Restart=always
+RestartSec=5
+# A notebook query that outgrows this is killed inside the unit's own cgroup: the worker, Postgres
+# and the nightly sync are never candidates. Each notebook's DuckDB is capped well below it.
+MemoryMax=10G
+
+[Install]
+WantedBy=default.target
