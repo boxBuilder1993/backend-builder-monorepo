@@ -14,7 +14,7 @@ need_app    = @test -n "$(APP)" || { echo "usage: make $@ APP=<package>"; exit 2
 roles       = $(shell test -f $(ENV_FILE) && . $(ENV_FILE) && echo $${BB_ROLES:-$(ROLES)} || echo $(ROLES))
 units       = $(foreach r,$(roles),bb@$(APP):$(r).service)
 
-.PHONY: help setup lint test pg pg-down db env migrate up down restart status logs deploy apps graph
+.PHONY: help setup lint test pg pg-down db env migrate up down restart status logs deploy apps graph warehouse notebooks
 
 include backup.mk
 
@@ -90,6 +90,19 @@ deploy:          ## pull main, sync, migrate, restart              APP=
 	$(need_app)
 	git pull --ff-only
 	$(MAKE) --no-print-directory setup migrate restart APP=$(APP)
+
+warehouse:       ## build the app's analytics catalog from its mirror   APP=
+	$(need_app)
+	@set -a; . $(ENV_FILE); set +a; $(UV) run --frozen python -m $(APP).analytics build
+
+notebooks:       ## serve the app's marimo notebooks, now and at boot    APP=
+	$(need_app)
+	@mkdir -p $(UNIT_DIR)
+	@sed 's#@REPO@#$(REPO)#g' systemd/bb-notebooks@.service > $(UNIT_DIR)/bb-notebooks@.service
+	@systemctl --user daemon-reload
+	@systemctl --user enable bb-notebooks@$(APP).service
+	@systemctl --user restart bb-notebooks@$(APP).service
+	@. $(ENV_FILE) && echo "  notebooks http://127.0.0.1:$$((BB_PORT_BASE + 10))  (password: the admin token in $(ENV_FILE))"
 
 apps:            ## every app configured on this host and its state
 	@for f in $(ENV_DIR)/*.env; do [ -f "$$f" ] || continue; a=$$(basename $$f .env); \

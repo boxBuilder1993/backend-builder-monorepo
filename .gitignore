@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 .env
 .tmp/
+# throwaway notebooks, and what marimo writes beside the ones it serves
+apps/*/notebooks/scratch/
+apps/*/notebooks/**/__marimo__/

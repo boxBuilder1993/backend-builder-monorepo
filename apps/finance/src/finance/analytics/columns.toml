@@ -1,0 +1,230 @@
+# The data dictionary of the core schema: what one row is, where it comes from, and every column.
+# The build fails when a core table has a column that is not here, or the reverse.
+# A column is { doc = meaning, unit = optional, null = when it is null (omitted: never) }.
+
+[core.daily_prices]
+row = "one NSE security on one day it traded"
+source = "NSE cash-market bhavcopy, EQ and BE series; split and bonus factors from NSE corporate actions"
+
+[core.daily_prices.columns]
+date = { doc = "Trading day" }
+sid = { doc = "Stable security id: the first ISIN the security was seen under" }
+symbol = { doc = "NSE symbol on that day" }
+isin = { doc = "ISIN on that day" }
+series = { doc = "EQ (normal) or BE (trade-for-trade)" }
+open = { doc = "Opening price as traded", unit = "INR" }
+high = { doc = "Highest price as traded", unit = "INR" }
+low = { doc = "Lowest price as traded", unit = "INR" }
+close = { doc = "NSE's official closing price, as traded", unit = "INR" }
+last = { doc = "Last traded price", unit = "INR" }
+prev_close = { doc = "Previous close as NSE reported it", unit = "INR" }
+avg_price = { doc = "Volume-weighted average price of the day", unit = "INR", null = "where NSE gives none" }
+volume = { doc = "Shares traded", unit = "shares" }
+turnover = { doc = "Value traded", unit = "INR" }
+trades = { doc = "Number of trades" }
+deliv_qty = { doc = "Shares marked for delivery", unit = "shares", null = "where NSE gives none (about 1 row in 10)" }
+deliv_pct = { doc = "deliv_qty as a percentage of volume", unit = "percent, 0-100", null = "where NSE gives none (about 1 row in 10)" }
+adj_factor = { doc = "Multiplier from traded to adjusted price: the product of the split, bonus and consolidation factors with an ex-date after this day; 1.0 after the security's last action" }
+adj_open = { doc = "open x adj_factor", unit = "INR" }
+adj_high = { doc = "high x adj_factor", unit = "INR" }
+adj_low = { doc = "low x adj_factor", unit = "INR" }
+adj_close = { doc = "close x adj_factor; not adjusted for dividends", unit = "INR" }
+adj_volume = { doc = "volume / adj_factor", unit = "shares" }
+
+[core.indices]
+row = "one NSE index"
+source = "the names in NSE's daily index archive, Kite's minute bars and NSE's constituent files"
+
+[core.indices.columns]
+index_key = { doc = "Canonical index id, upper case, as Kite and the constituent files spell it: NIFTY 50, NIFTY BANK, INDIA VIX" }
+name_daily = { doc = "Name in NSE's daily archive, e.g. Nifty 50", null = "if the index has no daily rows" }
+name_minute = { doc = "Name on Kite, e.g. NIFTY 50", null = "if the index has no minute bars" }
+has_daily = { doc = "Has rows in core.index_daily" }
+has_minute = { doc = "Has rows in core.index_minute_bars" }
+has_members = { doc = "Has rows in core.index_members" }
+
+[core.index_daily]
+row = "one NSE index on one day"
+source = "NSE index archive; price indices, not total-return ones"
+
+[core.index_daily.columns]
+date = { doc = "Trading day" }
+index_key = { doc = "Canonical index id" }
+open = { doc = "Opening level", unit = "points", null = "where NSE gives none" }
+high = { doc = "Highest level", unit = "points", null = "where NSE gives none" }
+low = { doc = "Lowest level", unit = "points", null = "where NSE gives none" }
+close = { doc = "Closing level", unit = "points" }
+ret_cc = { doc = "ln(close / the index's previous close)", unit = "log return", null = "on the index's first row" }
+volume = { doc = "Shares traded in the members", unit = "shares", null = "where NSE gives none" }
+turnover = { doc = "Value traded in the members (the source is in crore)", unit = "INR", null = "where NSE gives none" }
+pe = { doc = "Price to earnings", unit = "ratio", null = "where NSE gives none" }
+pb = { doc = "Price to book", unit = "ratio", null = "where NSE gives none" }
+div_yield = { doc = "Dividend yield", unit = "percent", null = "where NSE gives none" }
+
+[core.index_minute_bars]
+row = "one NSE index in one minute"
+source = "Zerodha Kite minute candles of the INDICES segment"
+
+[core.index_minute_bars.columns]
+ts = { doc = "Start of the minute", unit = "IST, no time zone" }
+date = { doc = "Trading day of ts" }
+index_key = { doc = "Canonical index id" }
+open = { doc = "Level at the start of the minute", unit = "points" }
+high = { doc = "Highest level in the minute", unit = "points" }
+low = { doc = "Lowest level in the minute", unit = "points" }
+close = { doc = "Level at the end of the minute", unit = "points" }
+
+[core.minute_bars]
+row = "one NSE security in one minute with at least one trade"
+source = "Zerodha Kite minute candles: Nifty 500 members, anything trading over INR 25 crore a day, and three ETFs"
+
+[core.minute_bars.columns]
+ts = { doc = "Start of the minute; 09:15 to 15:29 on a normal day", unit = "IST, no time zone" }
+date = { doc = "Trading day of ts" }
+sid = { doc = "Stable security id: the security that most recently traded under the symbol" }
+symbol = { doc = "Kite trading symbol the bars are stored under; after a rename, the symbol with the latest data" }
+open = { doc = "First price of the minute, as traded", unit = "INR" }
+high = { doc = "Highest price of the minute, as traded", unit = "INR" }
+low = { doc = "Lowest price of the minute, as traded", unit = "INR" }
+close = { doc = "Last price of the minute, as traded", unit = "INR" }
+volume = { doc = "Shares traded in the minute", unit = "shares" }
+adj_factor = { doc = "The security's adj_factor in core.daily_prices that day; price x adj_factor is comparable across a split", null = "if the security has no daily row that day" }
+
+[core.trading_days]
+row = "one day with NSE cash-market data"
+source = "derived from core.daily_prices and the minute bars"
+
+[core.trading_days.columns]
+date = { doc = "Trading day" }
+prev_date = { doc = "Previous trading day", null = "on the first day" }
+next_date = { doc = "Next trading day", null = "on the latest day" }
+day_of_week = { doc = "1 = Monday ... 7 = Sunday" }
+days_since_prev = { doc = "Calendar days since prev_date: 1 midweek, 3 over a normal weekend", unit = "days", null = "on the first day" }
+is_week_start = { doc = "First trading day of its ISO week" }
+is_week_end = { doc = "Last trading day of its ISO week; false on the latest day until the next one arrives" }
+is_month_end = { doc = "Last trading day of its calendar month; false on the latest day until the next one arrives" }
+is_special_session = { doc = "A weekend session, or a session shorter than 300 minutes (Muhurat, a drill). Before the minute bars start only weekend sessions are detected" }
+session_minutes = { doc = "Minutes with a NIFTY 50 bar that day; 375 on a normal day", unit = "minutes", null = "on days without minute bars" }
+n_securities = { doc = "EQ and BE securities traded" }
+n_minute_symbols = { doc = "Securities with minute bars; 0 when there are none" }
+
+[core.securities]
+row = "one NSE security that has traded in EQ or BE"
+source = "core.daily_prices, NSE's list of equities, the latest index constituent files, Kite's instrument list"
+
+[core.securities.columns]
+sid = { doc = "Stable security id" }
+symbol = { doc = "Latest NSE symbol; not unique, since NSE reuses the symbols of delisted securities" }
+isin = { doc = "Latest ISIN" }
+company = { doc = "Company name", null = "if not in NSE's current list of equities" }
+series = { doc = "Series on its last traded day: EQ or BE" }
+listing_date = { doc = "NSE listing date", null = "if not in NSE's current list of equities" }
+face_value = { doc = "Current face value", unit = "INR", null = "if not in NSE's current list of equities" }
+first_date = { doc = "First day in the store; not before 2021-09-01" }
+last_date = { doc = "Last day in the store" }
+n_days = { doc = "Days traded in EQ or BE in the store" }
+is_active = { doc = "Traded on the latest trading day" }
+industry = { doc = "NSE industry label in the latest snapshot; today's label, not history", null = "if in none of the tracked indices" }
+indices = { doc = "Tracked indices it belongs to in the latest snapshot, as index_key; empty if none" }
+has_minute_bars = { doc = "Has rows in core.minute_bars" }
+kite_token = { doc = "Kite instrument token of the latest symbol", null = "if the symbol is not on Kite" }
+
+[core.daily_returns]
+row = "one NSE security on one day it traded"
+source = "core.daily_prices, adjusted prices; price returns, dividends not included"
+
+[core.daily_returns.columns]
+date = { doc = "Trading day" }
+sid = { doc = "Stable security id" }
+symbol = { doc = "NSE symbol on that day" }
+prev_traded_date = { doc = "The security's previous traded day", null = "on the security's first row" }
+gap_days = { doc = "Trading days from prev_traded_date to date; 1 when it traded the day before", unit = "trading days", null = "on the security's first row" }
+ret_cc = { doc = "ln(adj_close / previous adj_close); equals ret_overnight + ret_intraday", unit = "log return", null = "on the security's first row" }
+ret_overnight = { doc = "ln(adj_open / previous adj_close)", unit = "log return", null = "on the security's first row" }
+ret_intraday = { doc = "ln(adj_close / adj_open)", unit = "log return" }
+vol_20d = { doc = "Standard deviation of ret_cc over the 20 rows ending on this day, this day included", unit = "log return", null = "with fewer than 20 returns so far" }
+turnover_20d = { doc = "Mean turnover over the 20 rows ending on this day, this day included", unit = "INR", null = "with fewer than 20 rows so far" }
+turnover_rank = { doc = "Rank of turnover_20d among all securities that day; 1 is the most traded. It includes the day itself: a rule trading on day D must use the previous day's rank", null = "where turnover_20d is null" }
+
+[core.corporate_actions]
+row = "one corporate action NSE announced"
+source = "NSE corporate actions with an ex-date from 2021 on"
+
+[core.corporate_actions.columns]
+sid = { doc = "Stable security id", null = "if the ISIN never traded in the store" }
+symbol = { doc = "Symbol in the announcement" }
+isin = { doc = "ISIN in the announcement" }
+company = { doc = "Company name" }
+ex_date = { doc = "First day the security trades without the entitlement" }
+record_date = { doc = "Record date", null = "where NSE gives none (about 4 rows in 10)" }
+kind = { doc = "dividend, split, bonus, rights, buyback, consolidation or other" }
+subject = { doc = "NSE's own description, unparsed; dividend amounts are only here" }
+factor = { doc = "Price multiplier applied to days before ex_date", null = "unless the kind is split, bonus or consolidation" }
+face_value = { doc = "Face value before the action", unit = "INR" }
+
+[core.index_members]
+row = "one security in one index on one snapshot of NSE's constituent file"
+source = "NSE index constituent files, stored when they change; the first snapshot is 2026-10-24"
+
+[core.index_members.columns]
+index_key = { doc = "Canonical index id" }
+sid = { doc = "Stable security id" }
+symbol = { doc = "Symbol in the snapshot" }
+industry = { doc = "NSE industry label in the snapshot" }
+as_of = { doc = "Day the snapshot was taken" }
+is_latest = { doc = "From the index's most recent snapshot" }
+
+[core.commodity_daily]
+row = "one MCX commodity on one day"
+source = "MCX bhavcopy, futures only: the nearest contract at least 5 days from expiry"
+
+[core.commodity_daily.columns]
+date = { doc = "MCX trading day; MCX trades on some NSE holidays" }
+symbol = { doc = "Commodity, e.g. GOLD, CRUDEOIL" }
+expiry = { doc = "Expiry of the contract used that day" }
+open = { doc = "Opening price of the contract", unit = "INR per quote unit" }
+high = { doc = "Highest price of the contract", unit = "INR per quote unit" }
+low = { doc = "Lowest price of the contract", unit = "INR per quote unit" }
+close = { doc = "Closing price of the contract", unit = "INR per quote unit" }
+prev_close = { doc = "The same contract's previous close", unit = "INR per quote unit" }
+ret_cc = { doc = "ln(close / prev_close): the same contract, so no jump on a roll day", unit = "log return" }
+volume = { doc = "Quantity traded", unit = "see volume_unit" }
+volume_unit = { doc = "Unit of volume: KGS, GRMS, BBL, MMBTU, MT, BALES, CANDY, MWH" }
+turnover = { doc = "Value traded (the source is in lakh)", unit = "INR" }
+open_interest = { doc = "Open interest at the close, as MCX reports it" }
+
+[core.us_securities]
+row = "one US-listed symbol"
+source = "Nasdaq Trader listings since 2026-09-26 and the Nasdaq screener; test symbols left out"
+
+[core.us_securities.columns]
+symbol = { doc = "Listing symbol" }
+yahoo_symbol = { doc = "Symbol used on Yahoo" }
+name = { doc = "Security name" }
+exchange = { doc = "Listing exchange" }
+kind = { doc = "stock, etf, warrant, preferred, unit, debt or right, as classified from the listing" }
+is_etf = { doc = "Flagged as an exchange-traded product in the listing" }
+sector = { doc = "Nasdaq sector", null = "if not in the Nasdaq screener" }
+industry = { doc = "Nasdaq industry", null = "if not in the Nasdaq screener" }
+country = { doc = "Country of the company", null = "if not in the Nasdaq screener" }
+ipo_year = { doc = "Year of listing", null = "where unknown" }
+cap_bucket = { doc = "mega, large, mid, small or micro by market value", null = "if not in the Nasdaq screener" }
+first_seen = { doc = "First listing snapshot it appeared in" }
+last_seen = { doc = "Last listing snapshot it appeared in" }
+
+[core.us_daily_prices]
+row = "one US symbol on one day"
+source = "Yahoo daily prices of the symbols listed since 2026-09-26, back to 1962"
+
+[core.us_daily_prices.columns]
+date = { doc = "US trading day" }
+symbol = { doc = "Listing symbol" }
+open = { doc = "Opening price, adjusted for splits only", unit = "USD" }
+high = { doc = "Highest price, adjusted for splits only", unit = "USD" }
+low = { doc = "Lowest price, adjusted for splits only", unit = "USD" }
+close = { doc = "Closing price, adjusted for splits only", unit = "USD" }
+adj_close = { doc = "Close adjusted for splits and dividends", unit = "USD" }
+volume = { doc = "Shares traded", unit = "shares" }
+dividend = { doc = "Dividend with this ex-date; 0 when none", unit = "USD per share" }
+split = { doc = "Split ratio effective this day; 0 when none", unit = "ratio" }
+ret_cc = { doc = "ln(adj_close / previous adj_close): a total return, unlike the NSE tables", unit = "log return", null = "on the symbol's first row" }

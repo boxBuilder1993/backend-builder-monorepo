@@ -39,8 +39,11 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+"**/notebooks/*.py" = ["B018"]  # a marimo cell shows its last expression
+
 [tool.pyright]
 include = ["packages", "apps"]
 strict = ["packages", "apps"]
-exclude = ["**/migrations/versions"]
+exclude = ["**/migrations/versions", "**/notebooks"]  # marimo cells are untyped by design
 pythonVersion = "3.13"
